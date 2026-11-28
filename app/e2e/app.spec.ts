@@ -125,7 +125,8 @@ test('phone layout: bottom navigation, one-row header and 44px controls', async 
   await expect(page.getByTestId('page-revision')).toBeVisible();
   expect((await page.locator('header').boundingBox())!.height).toBeLessThan(72);
   const small = await page.evaluate(() => [...document.querySelectorAll('main button, header button, header select, nav a, nav button')]
-    .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length);
+    // 43.5: entrance animations can report 43.99998px for a 44px control (sub-pixel transform rounding)
+    .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.height < 43.5 || r.width < 43.5); }).length);
   expect(small).toBe(0);
 });
 

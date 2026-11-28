@@ -62,14 +62,14 @@ function Revision({ navigate }: { navigate: PageProps['navigate'] }) {
           <Segmented label="View" value={tab} onChange={setTab} options={[{ value: 'due', label: `Due now (${overdue.length + dueToday.length})` }, { value: 'upcoming', label: `Upcoming (${upcoming.length})` }, { value: 'history', label: `History (${history.length})` }]} />
 
           {tab === 'due' && (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid animate-fade gap-4 lg:grid-cols-2">
               <RevisionList title="Overdue revisions" icon={AlertTriangle} items={overdue} today={t.today} onConfirm={setConfirming} empty="Nothing overdue. Well kept!" testId="list-overdue" />
               <RevisionList title="Due today" icon={Clock} items={dueToday} today={t.today} onConfirm={setConfirming} empty="No revisions due today." testId="list-today" />
             </div>
           )}
-          {tab === 'upcoming' && <RevisionList title="Upcoming revisions" icon={CalendarClock} items={upcoming} today={t.today} onConfirm={setConfirming} empty="No upcoming revisions. Study a topic to schedule its first revision." testId="list-upcoming" />}
+          {tab === 'upcoming' && <div className="animate-fade"><RevisionList title="Upcoming revisions" icon={CalendarClock} items={upcoming} today={t.today} onConfirm={setConfirming} empty="No upcoming revisions. Study a topic to schedule its first revision." testId="list-upcoming" /></div>}
           {tab === 'history' && (
-            <Card>
+            <Card className="animate-fade">
               <CardHeader title="Revision history" icon={History} description="Confirmed revisions and revision practice sessions, with the topic’s current exam mastery" />
               {history.length === 0 ? <EmptyState icon={History} title="No revisions recorded yet" /> : (
                 <div className="scroll-x px-2 pb-2">
@@ -107,7 +107,7 @@ function RevisionList({ title, icon, items, today, onConfirm, empty, testId }: {
       {items.length === 0 ? <EmptyState icon={Check} title={empty} /> : (
         <ul className="divide-y divide-line/70 border-t border-line" data-testid={testId}>
           {items.map((i) => (
-            <li key={`${i.examId}-${i.topicId}`} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+            <li key={`${i.examId}-${i.topicId}`} className="flex flex-wrap items-center gap-3 px-4 py-3.5 transition-colors hover:bg-subtle/40 sm:px-5">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium">{i.name}</span><Badge>{store.examName(i.examId)}</Badge><RevisionBadge rev={i} /></div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
@@ -119,7 +119,7 @@ function RevisionList({ title, icon, items, today, onConfirm, empty, testId }: {
                   {i.intervalShortenedForLowAccuracy && <span className={cn('text-serious')}>interval shortened (low accuracy)</span>}
                 </div>
               </div>
-              <Button size="sm" variant={i.status === 'overdue' || i.status === 'due-today' ? 'primary' : 'secondary'} icon={Check} onClick={() => onConfirm(i)}>Confirm revision</Button>
+              <Button size="sm" icon={Check} className="hover:border-good/40 hover:bg-good/10 hover:text-good" onClick={() => onConfirm(i)}>Confirm revision</Button>
             </li>
           ))}
         </ul>

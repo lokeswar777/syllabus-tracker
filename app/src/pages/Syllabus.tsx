@@ -129,7 +129,7 @@ export function SyllabusPage({ params }: PageProps) {
                     const topics = sortTopics(sec.topics).filter((t) => matches.get(t.topicId)?.hit);
                     return (
                       <Card key={sec.key} className={cn(!sec.active && 'opacity-60')}>
-                        <button type="button" className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-left sm:px-5" aria-expanded={!collapsed}
+                        <button type="button" className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3.5 text-left transition-colors hover:bg-subtle/40 sm:px-5" aria-expanded={!collapsed}
                           onClick={() => setCollapsedSections((s) => { const n = new Set(s); if (n.has(sec.key)) n.delete(sec.key); else n.add(sec.key); return n; })}>
                           <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted transition-transform', !collapsed && 'rotate-90')} aria-hidden />
                           <div className="min-w-0 flex-1">
@@ -142,7 +142,7 @@ export function SyllabusPage({ params }: PageProps) {
                           </div>
                         </button>
                         {!collapsed && (
-                          <div className="border-t border-line">
+                          <div className="animate-expand border-t border-line">
                             <div className="hidden grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_8rem_4.5rem_10rem_7rem] gap-3 px-5 py-2 text-2xs font-medium uppercase tracking-wide text-muted xl:grid">
                               <span>Topic</span><span className="text-right">In section</span><span className="text-right">Of exam</span><span>Completion</span><span className="text-right">Mastery</span><span>Status</span><span>Revision</span>
                             </div>
@@ -181,7 +181,7 @@ const TopicRow = memo(function TopicRow({ ctx, topic: t, weightInSection, weight
   const row = ctx.analysis.rows[t.topicId];
   const sync = t.sharedLearning;
   return (
-    <li className="border-b border-line/70 last:border-b-0" data-testid={`topic-${t.topicId}`}>
+    <li className="border-b border-line/70 transition-colors last:border-b-0 hover:bg-subtle/30" data-testid={`topic-${t.topicId}`}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5 xl:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_8rem_4.5rem_10rem_7rem]">
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 items-center gap-2 text-left">
           <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted transition-transform', open && 'rotate-90')} aria-hidden />
@@ -227,7 +227,7 @@ function TopicDetail({ ctx, t }: { ctx: ExamCtx; t: TopicReport }) {
   const dirty = notes !== (t.notes ?? '');
   const req = t.requirement;
   return (
-    <div className="space-y-4 bg-subtle/40 px-4 pb-4 pt-2 sm:px-5 sm:pl-11">
+    <div className="animate-expand space-y-4 bg-subtle/40 px-4 pb-4 pt-2 sm:px-5 sm:pl-11">
       {t.subtopicIds.length > 0 && (
         <div>
           <h4 className="mb-1.5 text-xs font-medium text-muted">Subtopics</h4>
@@ -295,7 +295,7 @@ function TopicDetail({ ctx, t }: { ctx: ExamCtx; t: TopicReport }) {
 }
 
 const Metric = ({ label, value }: { label: string; value: string }) => (
-  <div className="rounded-lg border border-line bg-surface px-2.5 py-2"><dt className="text-2xs text-muted">{label}</dt><dd className="tabular mt-0.5 text-sm font-medium">{value}</dd></div>
+  <div className="rounded-xl border border-line/80 bg-surface px-2.5 py-2"><dt className="text-2xs text-muted">{label}</dt><dd className="tabular mt-0.5 text-sm font-medium">{value}</dd></div>
 );
 
 /** Manual completion / mastery overrides (engine fields completionOverride / masteryOverride); empty = calculated value. */

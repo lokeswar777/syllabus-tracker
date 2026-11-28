@@ -7,7 +7,7 @@ import { progress } from './lib/engines';
 import type { StorageAdapter } from './lib/engines';
 import { IndexedDBStorage, migrateFromLocalStorage } from './lib/idb';
 import { CloudAccount, isCloudConfigured, openAccountDatabase, readAccountPointer } from './lib/account';
-import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/inter/opsz.css'; // weight + optical size axes (display cuts at large sizes)
 import './index.css';
 
 type Kind = 'indexeddb' | 'localstorage' | 'memory';

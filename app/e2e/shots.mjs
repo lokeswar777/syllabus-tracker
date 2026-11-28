@@ -38,7 +38,8 @@ async function seed(page) {
 }
 
 for (const [name, viewport, scheme] of [['desktop', { width: 1440, height: 900 }, 'light'], ['dark', { width: 1440, height: 900 }, 'dark'], ['mobile', { width: 390, height: 844 }, 'light']]) {
-  const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: 1 });
+  // reduced motion: full-page captures never scroll, so scroll-revealed blocks and count-ups show their final state
+  const ctx = await browser.newContext({ viewport, colorScheme: scheme, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`[${name}] ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`[${name}] ${e.message}`));

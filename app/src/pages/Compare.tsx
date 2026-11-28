@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { GitCompareArrows, CheckCircle2, ListTodo, Table2 } from 'lucide-react';
+import { GitCompareArrows, CheckCircle2, ListTodo, Table2, Check } from 'lucide-react';
 import type { PageProps } from '../App';
 import { useApp, useAsync, useLocalPref } from '../lib/hooks';
 import { isDone, subjectSummary } from '../lib/selectors';
 import { num, pct, subjectLabel } from '../lib/format';
 import type { Report } from '../lib/types';
-import { Badge, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingBlock, PageHeader, Progress, ResponsiveTable, Segmented, cn } from '../components/ui';
+import { Badge, Card, CardBody, CardHeader, EmptyState, ErrorState, LoadingBlock, PageHeader, Progress, ResponsiveTable, Segmented } from '../components/ui';
 import { CompletionMasteryBars, HeatCell, LegendChip } from '../components/charts';
 
 export function ComparePage(_: PageProps) {
@@ -52,7 +52,7 @@ export function ComparePage(_: PageProps) {
             const on = selected.includes(e.examId);
             return (
               <button key={e.examId} type="button" aria-pressed={on} onClick={() => toggle(e.examId)}
-                className={cn('h-8 rounded-lg border px-3 text-xs font-medium transition-colors', on ? 'border-accent/40 bg-accent/10 text-accent' : 'border-line text-ink2 hover:bg-subtle')}>
+                className="chip">{on && <Check className="h-3.5 w-3.5 animate-icon-pop" aria-hidden />}
                 {e.shortName}
               </button>
             );
@@ -77,7 +77,7 @@ export function ComparePage(_: PageProps) {
                       <tbody>
                         {derived.overview.map((o) => (
                           <tr key={o.id}>
-                            <td className="font-medium">{o.name}</td>
+                            <td className="whitespace-nowrap font-medium">{o.name}</td>
                             <td className="tabular text-right">{pct(o.completion)}</td>
                             <td className="tabular text-right">{pct(o.mastery)}</td>
                             <td className="tabular text-right">{o.r.summary.topicCounts.completed}/{o.r.summary.topicCounts.total}</td>

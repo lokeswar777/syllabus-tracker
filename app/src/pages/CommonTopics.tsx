@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Network, Link2, Unlink, Search, ChevronRight, BadgeCheck, HelpCircle } from 'lucide-react';
+import { Network, Link2, Unlink, Search, ChevronRight, BadgeCheck, HelpCircle, Check } from 'lucide-react';
 import type { PageProps } from '../App';
 import { useApp, useAsync, useLocalPref } from '../lib/hooks';
 import { pct, subjectLabel } from '../lib/format';
@@ -45,7 +45,7 @@ export function CommonTopicsPage({ navigate }: PageProps) {
         <div className="flex flex-wrap gap-2" role="group" aria-label="Exams">
           {store.exams.map((e) => {
             const on = selected.includes(e.examId);
-            return <button key={e.examId} type="button" aria-pressed={on} onClick={() => toggle(e.examId)} className={cn('h-8 rounded-lg border px-3 text-xs font-medium transition-colors', on ? 'border-accent/40 bg-accent/10 text-accent' : 'border-line text-ink2 hover:bg-subtle')}>{e.shortName}</button>;
+            return <button key={e.examId} type="button" aria-pressed={on} onClick={() => toggle(e.examId)} className="chip">{on && <Check className="h-3.5 w-3.5 animate-icon-pop" aria-hidden />}{e.shortName}</button>;
           })}
         </div>
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_1fr_1fr]">
@@ -128,7 +128,7 @@ function CommonRow({ c, open, onToggle, conceptStatuses, onOpenTopic, selectedCo
         </div>
       </div>
       {open && (
-        <div className="space-y-3 bg-subtle/40 px-4 pb-4 pt-2 sm:px-5 sm:pl-11">
+        <div className="animate-expand space-y-3 bg-subtle/40 px-4 pb-4 pt-2 sm:px-5 sm:pl-11">
           <div className="flex flex-wrap items-end gap-3">
             <label className="block">
               <span className="label inline-flex items-center gap-1"><Link2 className="h-3 w-3 text-accent" /> Shared concept status</span>
