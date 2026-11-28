@@ -30,12 +30,12 @@ function Priorities({ navigate }: { navigate: PageProps['navigate'] }) {
   return (
     <div className="space-y-4" data-testid="page-priorities">
       <PageHeader title="Smart priorities" description="The most valuable topics to study next across your target exams."
-        action={<Button icon={CalendarPlus} onClick={() => navigate('planner')}>Open study planner</Button>} />
+        action={<Button variant="primary" icon={CalendarPlus} onClick={() => navigate('planner')}>Open study planner</Button>} />
       {!data ? <Card><LoadingBlock rows={8} /></Card> : (
         <>
           <div className="flex flex-wrap gap-2" data-testid="shares">
             {data.shares.map((s) => (
-              <span key={s.examId} className="card inline-flex items-center gap-2 px-3 py-1.5 text-xs">
+              <span key={s.examId} className="card inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs">
                 <span className="font-semibold">{store.examName(s.examId)}</span>
                 <span className="text-muted">importance {s.importance}</span>
                 <span className="tabular text-ink2">share {pct(s.share * 100, 0)}</span>
@@ -64,15 +64,15 @@ function Priorities({ navigate }: { navigate: PageProps['navigate'] }) {
             const M = CLASS_META[cls];
             return (
               <Card key={cls} data-testid={`group-${cls}`}>
-                <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left sm:px-5" aria-expanded={openGroups[cls]} onClick={() => setOpenGroups({ ...openGroups, [cls]: !openGroups[cls] })}>
-                  <span className={cn('h-2.5 w-2.5 rounded-full', M.dot)} aria-hidden />
+                <button type="button" className="flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors hover:bg-subtle/50 sm:px-5" aria-expanded={openGroups[cls]} onClick={() => setOpenGroups({ ...openGroups, [cls]: !openGroups[cls] })}>
+                  <span className="relative flex h-2.5 w-2.5" aria-hidden>{cls === 'Critical' && list.length > 0 && <span className={cn('absolute inset-0 animate-ping rounded-full opacity-60', M.dot)} />}<span className={cn('relative h-2.5 w-2.5 rounded-full', M.dot)} /></span>
                   <span className="text-sm font-semibold">{cls}</span>
                   <Badge>{list.length}</Badge>
                   <span className="hidden text-xs text-muted sm:inline">score {cls === 'Low' ? `< ${store.planner.config().priority.classification.thresholds.Medium}` : `≥ ${store.planner.config().priority.classification.thresholds[cls]}`}</span>
                   <ChevronDown className={cn('ml-auto h-4 w-4 text-muted transition-transform', !openGroups[cls] && '-rotate-90')} aria-hidden />
                 </button>
                 {openGroups[cls] && (list.length === 0 ? <p className="border-t border-line px-5 py-4 text-xs text-muted">No {cls.toLowerCase()} priority topics.</p> : (
-                  <ul className="border-t border-line">
+                  <ul className="animate-expand border-t border-line">
                     {list.slice(0, shown[cls]).map((r) => <RecRow key={r.topicId} r={r} onAdd={() => setAdding(r)} onDismiss={() => setDismissing(r)} onExplain={() => setExplaining(r.topicId)} />)}
                     {list.length > shown[cls] && <li className="p-3 text-center"><Button size="sm" onClick={() => setShown({ ...shown, [cls]: shown[cls] + 20 })}>Show more ({list.length - shown[cls]})</Button></li>}
                   </ul>
@@ -106,31 +106,28 @@ function Priorities({ navigate }: { navigate: PageProps['navigate'] }) {
 }
 
 function RecRow({ r, onAdd, onDismiss, onExplain }: { r: Recommendation; onAdd: () => void; onDismiss: () => void; onExplain: () => void }) {
+  const meta = [`${r.relevantExam.name}${r.relevantExams.length > 1 ? ` (+${r.relevantExams.length - 1})` : ''}`, r.section, `weightage ${pct(r.topicWeightage, 2)}`, `completion ${pct(r.syllabusCompletion, 0)}`, `mastery ${pct(r.examMastery, 0)}`].filter(Boolean);
   return (
-    <li className="border-b border-line/70 px-4 py-3 last:border-b-0 sm:px-5" data-testid={`rec-${r.topicId}`}>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <span className="tabular w-6 pt-0.5 text-xs text-muted">#{r.rank}</span>
+    <li className="group border-b border-line/70 px-4 py-4 transition-colors last:border-b-0 hover:bg-subtle/40 sm:px-5" data-testid={`rec-${r.topicId}`}>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <span className="tabular mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/80 bg-subtle text-2xs font-semibold text-muted transition-colors group-hover:border-accent/30 group-hover:text-accent">{r.rank}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">{r.name}</span>
+            <span className="text-[15px] font-semibold tracking-tight">{r.name}</span>
             <ClassBadge value={r.classification} />
             <span className="tabular text-xs text-muted">score {r.priorityScore.toFixed(1)}</span>
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
-            <span>{r.relevantExam.name}{r.relevantExams.length > 1 ? ` (+${r.relevantExams.length - 1})` : ''}</span>
-            {r.section && <span className="truncate">{r.section}</span>}
-            <span>weightage {pct(r.topicWeightage, 2)}</span>
-            <span>completion {pct(r.syllabusCompletion, 0)}</span>
-            <span>mastery {pct(r.examMastery, 0)}</span>
-          </div>
-          <ul className="mt-2 space-y-0.5 text-sm text-ink2">
-            {r.reasons.slice(0, 4).map((x) => <li key={x} className="flex gap-1.5"><span className="text-muted">•</span>{reasonText(x)}</li>)}
+          <p className="mt-1 text-xs leading-5 text-muted">{meta.map((m, i) => <span key={i}>{i > 0 && <span className="mx-1.5 text-line" aria-hidden>·</span>}{m}</span>)}</p>
+          <ul className="mt-2.5 grid gap-x-6 gap-y-1 text-[13px] leading-5 text-ink2 xl:grid-cols-2">
+            {r.reasons.slice(0, 4).map((x) => <li key={x} className="flex gap-2"><span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted/60" aria-hidden />{reasonText(x)}</li>)}
           </ul>
-          <p className="mt-2 text-sm"><Badge tone="accent">{r.suggestedAction.label}</Badge> <span className="text-ink2">{r.suggestedAction.detail}</span></p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/15 bg-accent/[0.05] px-3 py-2 text-[13px]">
+            <Badge tone="accent">{r.suggestedAction.label}</Badge><span className="text-ink2">{r.suggestedAction.detail}</span>
+          </p>
         </div>
         <div className="flex w-full flex-wrap gap-1.5 sm:w-auto sm:flex-col sm:items-end">
-          <Button size="sm" variant="primary" icon={CalendarPlus} onClick={onAdd}>Add to plan</Button>
-          <div className="flex gap-1.5">
+          <Button size="sm" icon={CalendarPlus} onClick={onAdd}>Add to plan</Button>
+          <div className="flex gap-1">
             <Button size="sm" variant="ghost" icon={HelpCircle} onClick={onExplain}>Why?</Button>
             <Button size="sm" variant="ghost" icon={EyeOff} onClick={onDismiss}>Dismiss</Button>
           </div>

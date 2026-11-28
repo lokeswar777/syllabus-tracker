@@ -99,7 +99,7 @@ function Planner({ initialDate }: { initialDate: string | null }) {
               const past = d < today;
               return (
                 <div key={d} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, d, null)} data-testid={`day-${d}`} data-selected={d === selected}
-                  className={cn('card flex w-[4.5rem] shrink-0 snap-center flex-col p-1 xl:min-h-[11rem] xl:w-auto xl:p-2', d === selected && 'ring-2 ring-accent/60 xl:ring-1', past && 'opacity-70')}>
+                  className={cn('card flex w-[4.5rem] shrink-0 snap-center flex-col p-1 xl:min-h-[11rem] xl:w-auto xl:p-2', d === selected && 'border-accent/50 shadow-[0_0_0_3px_rgb(var(--accent)/0.12),var(--shadow-lift)]', d === today && d !== selected && 'border-accent/30', past && 'opacity-70')}>
                   <button type="button" onClick={() => setSelected(d)} aria-pressed={d === selected} aria-label={`${longDate(d)}${p ? `, ${p.tasks.length} task${p.tasks.length === 1 ? '' : 's'}` : ''}`}
                     className="flex min-h-[4.25rem] w-full flex-col items-center justify-center rounded-lg px-1 xl:mb-1.5 xl:min-h-0 xl:flex-row xl:items-baseline xl:justify-between xl:text-left">
                     <span className="text-2xs font-medium text-muted xl:hidden">{dayName(d)}</span>
@@ -113,7 +113,7 @@ function Planner({ initialDate }: { initialDate: string | null }) {
                     {(p?.tasks ?? []).map((t, i) => (
                       <li key={t.taskId} draggable={t.status !== 'completed'} onDragOver={(e) => e.preventDefault()} onDrop={(e) => onDrop(e, d, i)}
                         onDragStart={(e) => { const v = JSON.stringify({ taskId: t.taskId, from: d }); e.dataTransfer.setData('application/x-task', v); e.dataTransfer.setData('text/plain', v); e.dataTransfer.effectAllowed = 'move'; }}
-                        className={cn('group rounded-md border border-line bg-surface px-2 py-1.5 text-xs', t.status === 'completed' ? 'opacity-60' : 'cursor-grab active:cursor-grabbing hover:border-ink2/30')}>
+                        className={cn('group rounded-lg border border-line bg-surface px-2 py-1.5 text-xs transition-[border-color,box-shadow,transform] duration-200', t.status === 'completed' ? 'opacity-60' : 'cursor-grab hover:-translate-y-px hover:border-accent/40 hover:shadow-card active:cursor-grabbing active:scale-[0.98]')}>
                         <div className="flex items-start gap-1">
                           {t.status !== 'completed' && <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted" aria-hidden />}
                           <span className={cn('min-w-0 flex-1 truncate font-medium', t.status === 'completed' && 'line-through')} title={t.name}>{t.name}</span>
@@ -192,8 +192,8 @@ function MonthCalendar({ selected, onSelect, today }: { selected: string; onSele
           const exam = examDates.get(d);
           return (
             <button key={d} type="button" onClick={() => onSelect(d)} title={exam ? `${exam} exam` : n ? `${n} tasks` : undefined} aria-label={`${longDate(d)}${n ? `, ${n} tasks` : ''}${exam ? `, ${exam} exam` : ''}`}
-              className={cn('tap-narrow relative flex h-9 flex-col items-center justify-center rounded-md text-xs transition-colors hover:bg-subtle',
-                d === selected && 'bg-accent-fill text-accent-ink hover:bg-accent-fill', d === today && d !== selected && 'font-semibold text-accent', exam && d !== selected && 'ring-1 ring-critical/60')}>
+              className={cn('tap-narrow relative flex h-9 flex-col items-center justify-center rounded-lg text-xs transition-[background-color,transform] duration-200 hover:bg-subtle active:scale-90',
+                d === selected && 'btn-primary font-semibold text-accent-ink', d === today && d !== selected && 'font-semibold text-accent', exam && d !== selected && 'ring-1 ring-critical/60')}>
               {Number(d.slice(8))}
               {n > 0 && <span className={cn('absolute bottom-1 h-1 w-1 rounded-full', d === selected ? 'bg-accent-ink' : allDone ? 'bg-good' : 'bg-accent')} />}
             </button>
@@ -237,7 +237,7 @@ function DayDetail({ date, plan, today, busy, onGenerate, onComplete, onAdd }: {
             {plan && <div className="mb-3 flex items-center gap-2"><Progress value={plan.plannedMinutes ? (done / plan.plannedMinutes) * 100 : 0} tone="good" label="Completed today" /><span className="tabular w-24 shrink-0 text-right text-xs text-muted">{mins(done)} done</span></div>}
             <ol className="space-y-2" data-testid="day-tasks">
               {tasks.map((t, i) => (
-                <li key={t.taskId} className={cn('rounded-lg border border-line p-3', t.status === 'completed' && 'bg-subtle/50')} data-testid={`task-${i}`}>
+                <li key={t.taskId} className={cn('rounded-xl border border-line/80 p-3 transition-[border-color,box-shadow,background-color] duration-200 hover:border-accent/30 hover:shadow-card', t.status === 'completed' && 'bg-subtle/50')} data-testid={`task-${i}`}>
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="order-2 flex lg:order-none lg:flex-col">
                       <IconButton icon={ArrowUp} label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="h-6 w-6" />
@@ -266,7 +266,7 @@ function DayDetail({ date, plan, today, busy, onGenerate, onComplete, onAdd }: {
                             <option value="">Move to…</option>
                             {Array.from({ length: 7 }, (_, k) => addDays(today, k)).filter((d) => d !== date).map((d) => <option key={d} value={d}>{dayName(d)} {shortDate(d)}</option>)}
                           </Select>
-                          <Button size="sm" variant="primary" icon={Check} className="flex-1 lg:flex-none" onClick={() => onComplete(t)}>Complete</Button>
+                          <Button size="sm" icon={Check} className="flex-1 hover:border-good/40 hover:bg-good/10 hover:text-good lg:flex-none" onClick={() => onComplete(t)}>Complete</Button>
                           <IconButton icon={X} label={`Remove ${t.name}`} onClick={() => store.run(() => store.planner.removeTask(date, t.taskId), 'Task removed')} />
                         </>
                       ) : <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => store.run(() => store.planner.reopenTask(date, t.taskId), 'Task reopened (progress already recorded is kept)')}>Reopen</Button>}
