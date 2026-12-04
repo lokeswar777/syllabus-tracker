@@ -137,11 +137,11 @@ export function StatusBreakdown({ data, compact }: { data: { id: string; label: 
 }
 
 /** Line chart of percentages over time (one axis, 0–100). */
-export function PercentTrend({ data, series, height = 220, labelFormatter }: { data: Record<string, number | string | null>[]; series: { key: string; name: string; color: 'completion' | 'mastery' | 'third' }[]; height?: number; labelFormatter?: (l: string | number) => ReactNode }) {
+export function PercentTrend({ data, series, height = 220, labelFormatter, summary }: { data: Record<string, number | string | null>[]; series: { key: string; name: string; color: 'completion' | 'mastery' | 'third' }[]; height?: number; labelFormatter?: (l: string | number) => ReactNode; summary?: string }) {
   const p = usePalette();
   const anim = useChartAnim();
   return (
-    <div style={{ height }} className="w-full">
+    <div style={{ height }} className="w-full" role={summary ? 'img' : undefined} aria-label={summary}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
           <CartesianGrid vertical={false} stroke={p.grid} />
@@ -159,11 +159,11 @@ export function PercentTrend({ data, series, height = 220, labelFormatter }: { d
 }
 
 /** Count bars over time (e.g. questions per week). */
-export function VolumeBars({ data, dataKey, name, height = 200, labelFormatter }: { data: Record<string, number | string | null>[]; dataKey: string; name: string; height?: number; labelFormatter?: (l: string | number) => ReactNode }) {
+export function VolumeBars({ data, dataKey, name, height = 200, labelFormatter, summary }: { data: Record<string, number | string | null>[]; dataKey: string; name: string; height?: number; labelFormatter?: (l: string | number) => ReactNode; summary?: string }) {
   const p = usePalette();
   const anim = useChartAnim();
   return (
-    <div style={{ height }} className="w-full">
+    <div style={{ height }} className="w-full" role={summary ? 'img' : undefined} aria-label={summary}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
           <CartesianGrid vertical={false} stroke={p.grid} />

@@ -1,7 +1,9 @@
 // Selectors only regroup engine output: their totals must equal the engine's own figures.
 import { describe, expect, test } from 'vitest';
 import { makeStore } from './helpers';
-import { examAnalysis, practiceBySection, practiceByTopic, practiceTotals, practiceTrend, scopedSessions, statusDistribution, subjectSummary, revisionHistory, scopeTopics } from '../src/lib/selectors';
+import { examAnalysis, practiceBySection, practiceByTopic, practiceTotals, practiceTrend, scopedSessions, statusDistribution, subjectSummary, revisionHistory, scopeTopics, recommendationReasons, pendingTopicsElsewhereInWeek } from '../src/lib/selectors';
+import { trackLabel } from '../src/lib/format';
+import type { DailyPlan, PerExamRow } from '../src/lib/types';
 
 async function seeded() {
   const s = await makeStore();
@@ -74,5 +76,41 @@ describe('selectors', () => {
     const quant = Object.values(r.topics).filter((t) => t.inScope && !t.isGateOnly && t.subject === 'quant');
     const w = quant.reduce((a, t) => a + t.effectiveWeight, 0);
     expect(q.completion).toBeCloseTo(quant.reduce((a, t) => a + t.effectiveWeight * t.completion, 0) / w, 6);
+  });
+
+  test('recommendation reasons come from the engine row, most specific first, never empty', async () => {
+    const row = (p: { revision?: string; attempted?: number; accuracyGap?: number; accuracyPts?: number; importance?: number }) => ({
+      revision: { status: p.revision ?? 'not-studied' }, attempted: p.attempted ?? 0,
+      factors: { accuracyGap: p.accuracyGap ?? 0, importance: p.importance ?? 0.2 }, contributions: { accuracyGap: p.accuracyPts ?? 0 },
+    }) as unknown as PerExamRow;
+    expect(recommendationReasons({ classification: 'Critical', completion: 0, row: row({ importance: 0.9 }) })).toEqual(['High exam weightage', 'No progress', 'Critical priority']);
+    expect(recommendationReasons({ classification: 'High', completion: 60, row: row({ revision: 'overdue', attempted: 30, accuracyGap: 0.4, accuracyPts: 6 }) })).toEqual(['Overdue revision', 'Weak accuracy']);
+    expect(recommendationReasons({ classification: 'Medium', completion: 40, revisionStatus: 'due-today' })).toEqual(['Revision due today']);
+    // an accuracy gap with no practice, or too small to count in the score, is not "weak accuracy"
+    expect(recommendationReasons({ classification: 'Medium', completion: 40, row: row({ accuracyGap: 0.4, accuracyPts: 6 }) })).toEqual(['Syllabus incomplete']);
+    expect(recommendationReasons({ classification: 'Low', completion: 100, row: row({ attempted: 5, accuracyGap: 0.1, accuracyPts: 0.5 }) })).toEqual(['Low mastery']);
+    // real engine rows: an untouched exam's top topic is high-weightage with no progress
+    const s = await makeStore();
+    await s.selectExam('ssc-cgl');
+    const a = examAnalysis({ report: s.report()!, sessions: [], cfg: s.planner.config(), today: s.today(), version: 'reasons' });
+    const top = a.priorities[0];
+    expect(recommendationReasons({ classification: top.classification, completion: 0, row: a.rows[top.topicId] })).toEqual(expect.arrayContaining(['High exam weightage', 'No progress']));
+  });
+
+  test('a new day plan skips topics already pending on other days of the same week', () => {
+    const plan = (tasks: [string | null, 'pending' | 'completed'][]) => ({ tasks: tasks.map(([topicId, status]) => ({ topicId, status })) }) as unknown as DailyPlan;
+    const plans: Record<string, DailyPlan> = {
+      '2026-11-16': plan([['quant.percentage', 'pending'], ['quant.average', 'completed']]), // Monday, same week
+      '2026-11-20': plan([['reasoning.analogy', 'pending']]), // the day being planned
+      '2026-11-22': plan([[null, 'pending'], ['english.idioms', 'pending']]), // Sunday, same week; exam-level task has no topic
+      '2026-11-23': plan([['quant.profit-loss', 'pending']]), // next week
+    };
+    expect(pendingTopicsElsewhereInWeek('2026-11-20', (d) => plans[d] ?? null)).toEqual(['quant.percentage', 'english.idioms']);
+  });
+
+  test('track names drop the data’s “(default)” suffix for display only', () => {
+    expect(trackLabel('All posts (default)')).toBe('All posts');
+    expect(trackLabel('Default')).toBe('Default');
+    expect(trackLabel('Junior Statistical Officer (MoSPI)')).toBe('Junior Statistical Officer (MoSPI)');
   });
 });

@@ -13,6 +13,10 @@ const tmp = join('test-results', 'files');
 async function chooseExam(page: Page, name: string) {
   await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await expect(page.getByTestId('page-dashboard')).toBeVisible(); // exam loaded
+  // the first choice offers a short setup; these tests are about storage, so skip it like a user would
+  const setup = page.getByRole('dialog', { name: `Set up ${name}` });
+  await setup.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(setup).toBeHidden();
 }
 mkdirSync(tmp, { recursive: true });
 

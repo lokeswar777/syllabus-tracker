@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Sparkles, Plus, Check, X, Rota
 import type { PageProps } from '../App';
 import { useApp, useAsync } from '../lib/hooks';
 import { planner as plannerApi } from '../lib/engines';
+import { pendingTopicsElsewhereInWeek } from '../lib/selectors';
 import { addDays, daysBetween, dayName, isDate, longDate, mins, monthName, monthStart, shortDate, weekStart, weekday } from '../lib/format';
 import type { DailyPlan, PlannerAction, Task } from '../lib/types';
 import { Badge, Button, Card, CardBody, CardHeader, Checkbox, ClassBadge, EmptyState, Field, IconButton, Input, Modal, PageHeader, Progress, Select, ACTION_LABEL, cn } from '../components/ui';
@@ -48,7 +49,7 @@ function Planner({ initialDate }: { initialDate: string | null }) {
 
   const generate = async (d: string) => {
     setBusy(d);
-    const others = week.filter((x) => x !== d).flatMap((x) => (plan(x)?.tasks ?? []).filter((t) => t.status === 'pending' && t.topicId).map((t) => t.topicId!));
+    const others = pendingTopicsElsewhereInWeek(d, plan);
     await store.run(() => store.planner.generateDailyPlan(d, { excludeTopicIds: others }), `Plan for ${shortDate(d)} generated`);
     setBusy(null);
   };
@@ -57,7 +58,7 @@ function Planner({ initialDate }: { initialDate: string | null }) {
     await store.run(async () => {
       for (const d of week) {
         if (d < today || plan(d)) continue;
-        const others = week.filter((x) => x !== d).flatMap((x) => (store.planner.getDailyPlan(x)?.tasks ?? []).filter((t) => t.status === 'pending' && t.topicId).map((t) => t.topicId!));
+        const others = pendingTopicsElsewhereInWeek(d, (x) => store.planner.getDailyPlan(x));
         await store.planner.generateDailyPlan(d, { excludeTopicIds: others });
       }
     }, 'Week planned: topics are spread across the days without repeats');

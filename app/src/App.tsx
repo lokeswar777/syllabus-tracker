@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GraduationCap, Database, ArrowRight, Scale, Link2, CalendarDays, RotateCcw, Landmark, Building2, Sparkles } from 'lucide-react';
 import { StoreProvider, useApp, useRoute, type Route } from './lib/hooks';
 import type { AppStore } from './lib/store';
@@ -8,6 +8,7 @@ import { BottomNav, Sidebar, Topbar, Toasts, useMobileNav } from './components/l
 import { Card, cn, ErrorState } from './components/ui';
 import { GuestImportDialog } from './components/Account';
 import { CommandPalette } from './components/CommandPalette';
+import { ExamSetupContext, ExamSetupDialog, type SetupRequest } from './components/ExamSetup';
 import { LoadingBlock } from './components/ui';
 
 // Pages are loaded on demand (smaller first download; charts load with the pages that use them).
@@ -50,6 +51,18 @@ function Shell() {
   const nav = useMobileNav();
   const stage = useRef<HTMLDivElement>(null);
   const welcome = NEEDS_EXAM.includes(route) && !store.activeExamId;
+  const [setup, setSetup] = useState<SetupRequest | null>(null);
+  const setupApi = useMemo(() => ({ open: (r: SetupRequest) => setSetup(r) }), []);
+  const routeNow = useRef(route);
+  routeNow.current = route;
+  // Leaving the page while setup is open counts as "skip for now": setup never blocks the app.
+  useEffect(() => { setSetup(null); }, [route]);
+  /** First exam choice: select it, then offer the short setup (unless the person already moved on to another page). */
+  const chooseFirstExam = async (examId: string) => {
+    const from = routeNow.current;
+    await store.selectExam(examId);
+    if (store.activeExamId === examId && routeNow.current === from) setSetup({ examId });
+  };
   usePointerSpotlight();
   useScrollReveal(stage, `${route}:${welcome}:${store.status}`);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [route]);
@@ -58,6 +71,7 @@ function Shell() {
   const Page = PAGES[route];
   return (
     <RouteContext.Provider value={route}>
+      <ExamSetupContext.Provider value={setupApi}>
       <div className="flex min-h-screen">
         <Sidebar route={route} onNavigate={(r) => navigate(r)} mobileOpen={nav.open} onCloseMobile={nav.closeNav} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -69,7 +83,7 @@ function Shell() {
                   {/* Opacity only on this wrapper: a transform here would break the fixed dialogs and sheets inside pages.
                       Blocks inside the page rise in individually (useScrollReveal). */}
                   <div className="animate-page" data-reveal-root>
-                    {welcome ? <Welcome /> : <Page params={params} navigate={navigate} />}
+                    {welcome ? <Welcome onChoose={chooseFirstExam} /> : <Page params={params} navigate={navigate} />}
                   </div>
                 </Suspense>
               </div>
@@ -79,8 +93,10 @@ function Shell() {
         <BottomNav route={route} onNavigate={(r) => navigate(r)} onMore={nav.openNav} />
         <GuestImportDialog />
         <CommandPalette />
+        <ExamSetupDialog request={setup} onClose={() => setSetup(null)} />
         <Toasts />
       </div>
+      </ExamSetupContext.Provider>
     </RouteContext.Provider>
   );
 }
@@ -114,13 +130,13 @@ function FatalError({ message, onRetry }: { message: string; onRetry: () => void
 
 const FEATURES = [
   { icon: Scale, title: 'Weightage-aware progress', text: 'Completion counts each topic by how much the exam tests it.' },
-  { icon: Link2, title: 'Shared concepts', text: 'Learn a concept once; every exam that tests it moves forward.' },
+  { icon: Link2, title: 'Shared concepts', text: 'A concept learned for one exam also counts for every other exam that tests it.' },
   { icon: CalendarDays, title: 'Daily study plans', text: 'Plans built from priorities, weak areas and your hours.' },
   { icon: RotateCcw, title: 'Spaced revision', text: 'Revisions come due on schedule, shortened when accuracy dips.' },
 ];
 
 /** First run: no exam selected yet. */
-export function Welcome() {
+export function Welcome({ onChoose }: { onChoose: (examId: string) => void }) {
   const { store } = useApp();
   const groups = [
     { label: 'SSC', icon: Landmark, list: store.exams.filter((e) => e.category === 'ssc') },
@@ -162,13 +178,13 @@ export function Welcome() {
       <div id="choose-exam" className="scroll-mt-24 pt-10">
         <div className="mb-5">
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Choose your exam</h2>
-          <p className="mt-1 text-sm text-muted">Each exam keeps its own progress. Concepts you learn are shared across exams that test them.</p>
+          <p className="mt-1 text-sm text-muted">Each exam keeps its own progress. Next, a short setup asks for the stage, exam date and daily hours; you can skip it.</p>
         </div>
         {groups.map((g) => (
           <div key={g.label} className="mb-8">
             <h3 className="eyebrow mb-3 flex items-center gap-2"><g.icon className="h-3.5 w-3.5" aria-hidden />{g.label}</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {g.list.map((e, i) => <ExamCard key={e.examId} shortName={e.shortName} name={e.name} index={i} onSelect={() => store.selectExam(e.examId)} />)}
+              {g.list.map((e, i) => <ExamCard key={e.examId} shortName={e.shortName} name={e.name} index={i} onSelect={() => onChoose(e.examId)} />)}
             </div>
           </div>
         ))}

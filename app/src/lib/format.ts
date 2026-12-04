@@ -29,3 +29,5 @@ export const subjectLabel = (s: string) => SUBJECT_LABEL[s] ?? s.charAt(0).toUpp
 export const titleCase = (s: string) => s.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 /** Engine reasons are stable data; only their internal build-phase wording is reworded for display. */
 export const reasonText = (s: string) => s.replace(/Phase-\d priority/g, 'weightage priority');
+/** Track names for display: the data's "(default)" suffix is dropped ("All posts (default)" → "All posts"). Exports keep the data's name. */
+export const trackLabel = (name: string | null | undefined) => (name ?? '').replace(/\s*\(default\)\s*$/i, '');

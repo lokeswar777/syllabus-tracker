@@ -5,7 +5,7 @@ import {
 import { useApp, useLocalPref, useTheme, useUi, type Route } from '../lib/hooks';
 import { NAV, NAV_GROUPS } from '../lib/nav';
 import { useIndicator, usePresence } from '../lib/motion';
-import { pct } from '../lib/format';
+import { pct, trackLabel } from '../lib/format';
 import { Button, cn, IconButton, InlineSheet, Select } from './ui';
 import { AccountButton } from './Account';
 import { CommandTrigger } from './CommandPalette';
@@ -243,6 +243,7 @@ export function Topbar() {
                 <span className="hidden max-w-[11rem] truncate sm:inline">{stageLabel}</span>
               </Button>
               <InlineSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="Exam options" breakpoint="xl">
+                <p className="text-xs leading-5 text-muted xl:hidden">Applies to every page for {store.examName(examId)}. Choose one stage to focus on it, or All stages.</p>
                 <span aria-hidden className="hidden h-5 w-px bg-line xl:block" />
                 <div className="xl:contents">
                   <label className="label xl:sr-only" htmlFor="stage-select">Stage</label>
@@ -256,9 +257,9 @@ export function Topbar() {
                 </div>
                 {model.tracks.length > 1 && (
                   <div className="xl:contents">
-                    <label className="label xl:sr-only" htmlFor="track-select">Post track</label>
-                    <Select id="track-select" value={model.trackId} onChange={(e) => store.setTrack(e.target.value)} className={optionCls} title="Post track (optional papers)">
-                      {model.tracks.map((t) => <option key={t.trackId} value={t.trackId}>{t.name.length > 48 ? `${t.name.slice(0, 46)}…` : t.name}</option>)}
+                    <label className="label xl:sr-only" htmlFor="track-select">Post / track</label>
+                    <Select id="track-select" value={model.trackId} onChange={(e) => store.setTrack(e.target.value)} className={optionCls} title="Post / track (decides optional papers)">
+                      {model.tracks.map((t) => { const n = trackLabel(t.name); return <option key={t.trackId} value={t.trackId}>{n.length > 48 ? `${n.slice(0, 46)}…` : n}</option>; })}
                     </Select>
                   </div>
                 )}

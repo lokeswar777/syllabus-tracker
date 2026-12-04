@@ -130,6 +130,55 @@ test('phone layout: bottom navigation, one-row header and 44px controls', async 
   expect(small).toBe(0);
 });
 
+test('dashboard on phones and tablets: no horizontal scroll, primary action and last section clear of the bottom navigation', async ({ page }) => {
+  await page.goto('./');
+  await seedThroughEngines(page);
+  for (const [width, height] of [[390, 844], [768, 1024], [820, 1180], [1024, 1366]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./#/dashboard');
+    const hero = page.getByTestId('today-hero');
+    await expect(hero).toBeVisible();
+    expect(await noHorizontalScroll(page), `${width}px must not scroll horizontally`).toBe(true);
+    // the primary action is what is actually under the pointer at its centre (no bar or sheet on top of it)
+    const primary = hero.getByRole('button').first();
+    await primary.scrollIntoViewIfNeeded();
+    const b = (await primary.boundingBox())!;
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid="today-hero"] button'), [b.x + b.width / 2, b.y + b.height / 2]), `${width}px primary action covered`).toBe(true);
+    // scrolled to the end, the last card ends above the bottom navigation (when it is shown)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const nav = page.getByTestId('bottom-nav');
+    if (await nav.isVisible()) {
+      const last = (await page.getByTestId('dashboard-insights').boundingBox())!;
+      const navTop = (await nav.boundingBox())!.y;
+      expect(last.y + last.height, `${width}px last card under the bottom navigation`).toBeLessThanOrEqual(navTop);
+    }
+    // the details tabs scroll inside their own strip
+    const tabs = page.getByRole('tablist', { name: 'Dashboard details' });
+    const t = (await tabs.boundingBox())!;
+    expect(t.x + t.width).toBeLessThanOrEqual(width);
+  }
+});
+
+test('first-use setup on a phone: fits the screen, saves, then today’s plan is one tap away', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone viewport');
+  await page.goto('./');
+  await page.getByRole('button', { name: /^SSC CGL/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Set up SSC CGL' });
+  await expect(dialog).toBeVisible();
+  const d = (await dialog.boundingBox())!;
+  expect(d.x).toBeGreaterThanOrEqual(0);
+  expect(d.x + d.width).toBeLessThanOrEqual(390.5);
+  expect(d.y + d.height).toBeLessThanOrEqual(844.5);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await dialog.getByRole('button', { name: /Next/ }).click();
+  await dialog.getByLabel(/^Daily study hours/).fill('2');
+  await dialog.getByRole('button', { name: 'Finish setup' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByTestId('primary-create-plan').click();
+  await expect(page.getByTestId('primary-continue')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __store: { planner: { settings: { dailyHours: number; targets: { examId: string }[] } } } }).__store.planner.settings)).toMatchObject({ dailyHours: 2, targets: [{ examId: 'ssc-cgl' }] });
+});
+
 test('planner: generate, drag a task to another day, complete it manually', async ({ page, isMobile }) => {
   test.skip(isMobile, 'HTML5 drag-and-drop needs a mouse; mobile uses the “Move to…” menu (covered below)');
   await page.goto('./');
