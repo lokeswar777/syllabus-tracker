@@ -7,8 +7,8 @@
  */
 import { planner as plannerApi } from './engines';
 import type { PlannerConfig } from './engines';
-import type { PerExamRow, PracticeSession, PriorityTopic, Report, RevisionInfo, Target, WeakAreas, HistoryData } from './types';
-import { daysBetween, weekStart } from './format';
+import type { DailyPlan, PerExamRow, PracticeSession, PriorityClass, PriorityTopic, Report, RevisionInfo, Target, WeakAreas, HistoryData } from './types';
+import { addDays, daysBetween, weekStart } from './format';
 
 export interface ExamAnalysis {
   rows: Record<string, PerExamRow>;
@@ -166,3 +166,41 @@ export function subjectSummary(report: Report) {
 }
 
 export const isDone = (category: string) => category === 'completed' || category === 'mastered';
+
+/** Topics already pending on the other days of `date`'s week, so a new plan for `date` does not repeat them. */
+export function pendingTopicsElsewhereInWeek(date: string, getPlan: (day: string) => DailyPlan | null) {
+  const start = weekStart(date);
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((d) => d !== date)
+    .flatMap((d) => (getPlan(d)?.tasks ?? []).filter((t) => t.status === 'pending' && t.topicId).map((t) => t.topicId!));
+}
+
+/** Plain-language reasons shown beside a recommended topic. */
+export const REASON_LABEL = {
+  'revision-overdue': 'Overdue revision',
+  'revision-due': 'Revision due today',
+  'weak-accuracy': 'Weak accuracy',
+  'high-weightage': 'High exam weightage',
+  'no-progress': 'No progress',
+  critical: 'Critical priority',
+  incomplete: 'Syllabus incomplete',
+  'low-mastery': 'Low mastery',
+} as const;
+
+/**
+ * Why a topic is recommended, most specific first. Read from the engine's own priority row (factors, contributions,
+ * revision status): nothing is re-scored. `row` is optional (a recommendation for another target exam has none here);
+ * there is always at least one reason.
+ */
+export function recommendationReasons({ classification, completion, revisionStatus, row }: { classification: PriorityClass; completion: number; revisionStatus?: string | null; row?: PerExamRow | null }): string[] {
+  const out: (keyof typeof REASON_LABEL)[] = [];
+  const rev = revisionStatus ?? row?.revision.status;
+  if (rev === 'overdue') out.push('revision-overdue');
+  else if (rev === 'due-today') out.push('revision-due');
+  // same thresholds as the engine's own reason text (src/planner/priority.js reasonsFor)
+  if (row && row.attempted > 0 && (row.factors.accuracyGap ?? 0) > 0 && (row.contributions.accuracyGap ?? 0) >= 1) out.push('weak-accuracy');
+  if (row && (row.factors.importance ?? 0) >= 0.6) out.push('high-weightage');
+  if (completion === 0) out.push('no-progress');
+  if (classification === 'Critical') out.push('critical');
+  if (!out.length) out.push(completion < 100 ? 'incomplete' : 'low-mastery');
+  return out.map((k) => REASON_LABEL[k]);
+}

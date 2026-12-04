@@ -229,8 +229,58 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   );
 }
 
+/**
+ * Tabs with the Segmented look and WAI-ARIA tab semantics: arrow keys / Home / End move between tabs,
+ * only the selected tab is in the Tab order, and each tab controls a <TabPanel> with the same `idBase`.
+ */
+export function Tabs<T extends string>({ tabs, value, onChange, label, idBase, className }: { tabs: { value: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; label: string; idBase: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const box = useIndicator(ref, '[aria-selected="true"]', [value, tabs.length]);
+  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const t = tabs[(next + tabs.length) % tabs.length];
+    onChange(t.value);
+    ref.current?.querySelector<HTMLElement>(`#${idBase}-tab-${t.value}`)?.focus();
+  };
+  return (
+    <div ref={ref} role="tablist" aria-label={label} className={cn('relative inline-flex max-w-full overflow-x-auto rounded-xl border border-line/70 bg-subtle/80 p-0.5', className)}>
+      <span aria-hidden className={cn('indicator pointer-events-none absolute left-0 top-0 rounded-[0.625rem] bg-surface shadow-[0_1px_3px_rgb(16_20_52/0.12),0_0_0_1px_rgb(var(--line)/0.6)]', !box.ready && 'opacity-0')}
+        style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }} />
+      {tabs.map((t, i) => {
+        const on = value === t.value;
+        return (
+          <button key={t.value} type="button" role="tab" id={`${idBase}-tab-${t.value}`} aria-selected={on} aria-controls={`${idBase}-panel-${t.value}`} tabIndex={on ? 0 : -1}
+            onClick={() => onChange(t.value)} onKeyDown={(e) => onKeyDown(e, i)}
+            className={cn('relative z-10 h-8 shrink-0 whitespace-nowrap rounded-[0.625rem] px-3 text-xs font-medium transition-colors duration-200', on ? 'text-ink' : 'text-muted hover:text-ink', !box.ready && on && 'bg-surface shadow-sm')}>
+            {t.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+/** The panel of one tab; inactive panels stay in the document (hidden) so their content is never lost. */
+export function TabPanel({ idBase, value, active, children, className, testId }: { idBase: string; value: string; active: boolean; children: ReactNode; className?: string; testId?: string }) {
+  return <div role="tabpanel" id={`${idBase}-panel-${value}`} aria-labelledby={`${idBase}-tab-${value}`} hidden={!active} tabIndex={0} className={cn('focus-visible:outline-none', active && 'animate-fade', className)} data-testid={testId}>{children}</div>;
+}
+
 // ───────── overlays & states ─────────
 const BACKDROP = 'bg-[rgb(8_10_28/0.38)] backdrop-blur-[6px] dark:bg-black/55';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab / Shift+Tab inside an open dialog or sheet. */
+function trapTab(e: KeyboardEvent, root: HTMLElement | null) {
+  if (e.key !== 'Tab' || !root) return;
+  const els = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.closest('[hidden]'));
+  if (!els.length) return;
+  const first = els[0], last = els[els.length - 1];
+  const active = document.activeElement;
+  const outside = !root.contains(active);
+  if (e.shiftKey && (active === first || outside)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (active === last || outside)) { e.preventDefault(); first.focus(); }
+}
 
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -244,7 +294,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     document.body.style.overflow = 'hidden';
     const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])');
     first?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); else trapTab(e, ref.current); };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; prev?.focus?.(); };
   }, [open]);
@@ -295,7 +345,7 @@ export function InlineSheet({ open, onClose, title, breakpoint, children }: { op
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     ref.current?.querySelector<HTMLElement>('select, input, textarea, button:not([data-close])')?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); else trapTab(e, ref.current); };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; prev?.focus?.(); };
   }, [active]);
